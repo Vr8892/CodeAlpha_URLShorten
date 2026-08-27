@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shortline | URL shortener</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="intro">
+      <p class="kicker">SHORTLINE / URL TOOL</p>
+      <h1>Make a long link feel lighter.</h1>
+      <p class="lede">Paste a destination. Get a clean, shareable link in a second.</p>
+    </section>
+    <section class="shortener" aria-labelledby="shortener-title">
+      <h2 id="shortener-title">Create a short URL</h2>
+      <form id="shorten-form">
+        <label for="url">Long URL</label>
+        <div class="input-row">
+          <input id="url" name="url" type="url" placeholder="https://example.com/a-very-long-page" required>
+          <button type="submit">Shorten <span aria-hidden="true">&#8599;</span></button>
+        </div>
+        <p id="status" class="status" role="status"></p>
+      </form>
+      <div id="result" class="result" hidden>
+        <span class="result-label">Your short link</span>
+        <div class="result-row">
+          <a id="short-url" href="#" target="_blank" rel="noopener"></a>
+          <button id="copy-button" class="copy-button" type="button">Copy</button>
+        </div>
+      </div>
+    </section>
+    <footer>Stored locally in SQLite. Built for quick, quiet sharing.</footer>
+  </main>
+  <script>
+    const form = document.querySelector('#shorten-form');
+    const input = document.querySelector('#url');
+    const status = document.querySelector('#status');
+    const result = document.querySelector('#result');
+    const shortUrl = document.querySelector('#short-url');
+    const copyButton = document.querySelector('#copy-button');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.textContent = 'Creating your link...';
+      result.hidden = true;
+      try {
+        const response = await fetch('/api/shorten', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: input.value })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not create link.');
+        shortUrl.href = data.short_url;
+        shortUrl.textContent = data.short_url;
+        result.hidden = false;
+        status.textContent = 'Link ready.';
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+
+    copyButton.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(shortUrl.href);
+      copyButton.textContent = 'Copied';
+      setTimeout(() => { copyButton.textContent = 'Copy'; }, 1400);
+    });
+  </script>
+</body>
+</html>
